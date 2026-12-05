@@ -1,7 +1,6 @@
 """guide - the code of guides/natural_conjugate_ml/README.md: the shrinkage of the VAR of
 guides/var_stacking chosen by the closed-form marginal likelihood under the natural conjugate
-prior. Section 2 and the function ncp_lml above it are the code to adapt. Saves fig_marglik.png
-next to this file.
+prior. Section 2 is the code to adapt. Saves fig_marglik.png next to this file.
 """
 
 import os
@@ -21,22 +20,6 @@ import bvar_toolkit as bvt  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 rng = np.random.default_rng(1)
-
-
-def ncp_lml(Y, Z, VA, nu0, S0):
-    """the log marginal likelihood under vec(A) | Sig ~ N(0, Sig kron diag(VA)) and
-    Sig ~ IW(nu0, S0), with the posterior quantities Ahat, KA and Shat"""
-    T, n = Y.shape
-    KA = np.diag(1 / VA) + Z.T @ Z
-    Ahat = np.linalg.solve(KA, Z.T @ Y)
-    E = Y - Z @ Ahat                           # the residuals at the posterior mean
-    # S0 + Y' Y - Ahat' KA Ahat, without the cancellation
-    Shat = S0 + E.T @ E + Ahat.T @ (Ahat / VA[:, None])
-    Shat = (Shat + Shat.T) / 2
-    lml = (-n * T / 2 * np.log(np.pi) - n / 2 * (np.sum(np.log(VA)) + bvt.util.ldet(KA))
-           + nu0 / 2 * bvt.util.ldet(S0) - (nu0 + T) / 2 * bvt.util.ldet(Shat)
-           + bvt.util.mgammaln(n, (nu0 + T) / 2) - bvt.util.mgammaln(n, nu0 / 2))
-    return lml, Ahat, KA, Shat
 
 
 def simulate_var(a, A1, A2, C, burn, T, rng):
@@ -84,7 +67,7 @@ def VA(c1):
 
 
 def lml(c1):
-    return ncp_lml(Y, Z, VA(c1), nu0, S0)
+    return bvt.ml.ncp(Y, Z, VA(c1), nu0, S0)
 
 
 lc = minimize_scalar(lambda lc: -lml(np.exp(lc))[0], bounds=(np.log(1e-3), np.log(10)),
@@ -136,10 +119,10 @@ for r in range(R):
     def VAr(c1):
         return np.concatenate([[c3], np.kron(1 / np.arange(1, p + 1)**2, c1 / s2r)])
 
-    lcr = minimize_scalar(lambda lc: -ncp_lml(Yr1, Zr, VAr(np.exp(lc)), nu0, np.diag(s2r))[0],
+    lcr = minimize_scalar(lambda lc: -bvt.ml.ncp(Yr1, Zr, VAr(np.exp(lc)), nu0, np.diag(s2r))[0],
                           bounds=(np.log(1e-3), np.log(10)), method='bounded').x
-    Bhat = ncp_lml(Yr1, Zr, VAr(np.exp(lcr)), nu0, np.diag(s2r))[1]
-    Bstd = ncp_lml(Yr1, Zr, VAr(.04), nu0, np.diag(s2r))[1]
+    Bhat = bvt.ml.ncp(Yr1, Zr, VAr(np.exp(lcr)), nu0, np.diag(s2r))[1]
+    Bstd = bvt.ml.ncp(Yr1, Zr, VAr(.04), nu0, np.diag(s2r))[1]
     mc[r] = [np.exp(lcr), mae(np.linalg.solve(Zr.T @ Zr, Zr.T @ Yr1)), mae(Bhat), mae(Bstd)]
 print(f'\n{R} additional datasets: chosen c1 median {np.median(mc[:, 0]):.3f}, quartiles '
       f"{np.quantile(mc[:, 0], .25, method='hazen'):.3f} and "
@@ -153,11 +136,11 @@ print(f'  chosen c1 more accurate than least squares in {np.sum(mc[:, 2] < mc[:,
 # ---- 5. the checks: the identity of the marginal likelihood ----
 gap = np.zeros(c1grid.size)
 for j in range(c1grid.size):
-    l, Aj, KA, Shat = ncp_lml(Y, Z, VA(c1grid[j]), nu0, S0)
+    l, Aj, KA, Shat = bvt.ml.ncp(Y, Z, VA(c1grid[j]), nu0, S0)
     pri = bvt.Struct(A0=np.zeros((k, n)), VA0=VA(c1grid[j]), nu0=nu0, S0=S0)
     est = bvt.Struct(Ahat=Aj, Shat=Shat, KA=KA)
     gap[j] = l - bvt.ml.kron_bvar(Y, Z, pri, est)[0]
-l, _, KA, Shat = ncp_lml(Y, Z, VA(c1hat), nu0, S0)
+l, _, KA, Shat = bvt.ml.ncp(Y, Z, VA(c1hat), nu0, S0)
 CS = np.linalg.cholesky(Sigtrue)
 E = solve_triangular(CS, (Y - Z @ Atrue).T, lower=True).T   # (Y - Z Atrue) inv(CS')
 llike = (-T * n / 2 * np.log(2 * np.pi) - T * np.sum(np.log(np.diag(CS)))
@@ -182,7 +165,7 @@ for q in range(1, pmax + 1):
     def VAq(c1):
         return np.concatenate([[c3], np.kron(1 / np.arange(1, q + 1)**2, c1 / s2)])
 
-    res = minimize_scalar(lambda lc: -ncp_lml(Yq, Zq, VAq(np.exp(lc)), nu0, S0)[0],
+    res = minimize_scalar(lambda lc: -bvt.ml.ncp(Yq, Zq, VAq(np.exp(lc)), nu0, S0)[0],
                           bounds=(np.log(1e-3), np.log(10)), method='bounded')
     c1p[q - 1], lmlp[q - 1] = np.exp(res.x), -res.fun
 print(f'\nlag length: chosen c1 {mat2str(c1p, 3)}, log ML {mat2str(lmlp, 5)}')

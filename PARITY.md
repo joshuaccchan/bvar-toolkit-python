@@ -7,7 +7,7 @@ how the guides differ.
 ## How a Function Is Checked
 
 [`tools/matlab/export_fixtures.m`](tools/matlab/export_fixtures.m) runs each MATLAB function at
-bvar-toolkit commit [`bb03048`](https://github.com/joshuaccchan/bvar-toolkit/tree/bb03048) and
+bvar-toolkit commit [`42f0ddb`](https://github.com/joshuaccchan/bvar-toolkit/tree/42f0ddb) and
 saves its inputs and outputs in `tests/fixtures`. The test runs the Python function on the same
 inputs, and every entry of every output must agree within 1e-10 of itself, plus 1e-14 of the
 largest entry. A function that draws random numbers runs in both languages on the same uniforms
@@ -82,8 +82,11 @@ likelihoods at the two optima differ by 1e-5, below the tolerance of the search.
 | `ml` | `mlvarsv_arsvo_redu` | ported | replayed random numbers; largest difference 4e-09 |
 | `ml` | `mlvarsv_csv` | ported | replayed random numbers; largest difference 1e-14 |
 | `ml` | `mlvarsv_fsv` | ported | replayed random numbers; largest difference 1e-14 |
+| `ml` | `ncp` | ported | same inputs; largest difference 3e-13 |
 | `models` | `mfvar_csv` | ported | replayed random numbers; largest difference 2e-11 |
 | `models` | `var_csv` | ported | replayed random numbers; largest difference 5e-13 |
+| `models` | `var_ncp` | ported | replayed random numbers; largest difference 8e-14 |
+| `models` | `var_soe` | ported | replayed random numbers; largest difference 3e-11 |
 | `models` | `var_sv` | ported | replayed random numbers; largest difference 4e-12 |
 | `priors` | `acp_opt_kappa` | ported | same inputs; largest difference 2e-13 |
 | `priors` | `acp_redu` | ported | same inputs; identical |
@@ -113,6 +116,8 @@ likelihoods at the two optima differ by 1e-5, below the tolerance of the search.
 | `structural` | `b0_row_sampler` | ported | replayed random numbers; largest difference 2e-14 |
 | `structural` | `check_separable` | ported | same inputs; identical |
 | `structural` | `construct_Sigt` | ported | same inputs; largest difference 7e-16 |
+| `structural` | `fevd` | ported | same inputs; identical |
+| `structural` | `hist_decomp` | ported | same inputs; largest difference 1e-13 |
 | `structural` | `irf_redu` | ported | same inputs; largest difference 2e-15 |
 | `structural` | `qr_sign` | ported | same inputs; largest difference 4e-14 |
 | `structural` | `reduced_form` | ported | same inputs; largest difference 2e-14 |
@@ -144,6 +149,7 @@ likelihoods at the two optima differ by 1e-5, below the tolerance of the search.
 | `util` | `select_obs` | ported | same inputs; identical |
 | `util` | `shaded_band` | ported | matplotlib drawing; tested in Python (`test_shaded_band`) |
 | `util` | `simulate_var` | ported | replayed random numbers; largest difference 2e-15 |
+| `util` | `soe_reduced_form` | ported | same inputs; largest difference 4e-16 |
 | `util` | `surform` | ported | same inputs; identical |
 | `util` | `surform2` | ported | same inputs; identical |
 | `util` | `tnormrnd` | ported | replayed random numbers; largest difference 4e-16 |
@@ -373,7 +379,8 @@ from MATLAB's and NumPy's own generators, so the two agree within Monte Carlo er
 The guides generate their data with NumPy's random number generator, so a seed gives a
 different sample from MATLAB's, and the numbers on each page come from the Python sample.
 Where that sample shows a different pattern, the page says what it shows, so some sentences
-of `coefficient_draw`, `gibbs_sampler`, `var_lag_shrinkage`, `var_forecast` and
-`var_forecast_evaluation` differ from their MATLAB pages. Numbers computed from the data in
+of `coefficient_draw`, `gibbs_sampler`, `var_lag_shrinkage`, `var_forecast`,
+`var_forecast_evaluation`, `soe_exogeneity_test`, `soe_foreign_shock` and
+`soe_conditional_forecast` differ from their MATLAB pages. Numbers computed from the data in
 `guides/data` alone, such as the VAR fitted in `var_simulation`, equal MATLAB's to the printed
 digits.

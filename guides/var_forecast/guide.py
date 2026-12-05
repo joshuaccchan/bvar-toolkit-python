@@ -1,7 +1,7 @@
 """guide - the code of guides/var_forecast/README.md: forecasts of the next 20 quarters from a
 BVAR estimated on a sample from the true model of guides/var_simulation, one simulated path per
-posterior draw. Sections 2 to 4 and the function ncp_lml above them are the code to adapt. Saves
-fig_fan.png and fig_widths.png next to this file.
+posterior draw. Sections 2 to 4 are the code to adapt. Saves fig_fan.png and fig_widths.png
+next to this file.
 """
 
 import os
@@ -22,22 +22,6 @@ import bvar_toolkit as bvt  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 names = ['GDP growth', 'PCE inflation', 'unemployment']
-
-
-def ncp_lml(Y, Z, VA, nu0, S0):
-    """the log marginal likelihood under vec(A) | Sig ~ N(0, Sig kron diag(VA)) and
-    Sig ~ IW(nu0, S0), with the posterior quantities Ahat, KA and Shat"""
-    T, n = Y.shape
-    KA = np.diag(1 / VA) + Z.T @ Z
-    Ahat = np.linalg.solve(KA, Z.T @ Y)
-    E = Y - Z @ Ahat                                   # the residuals at the posterior mean
-    # S0 + Y'Y - Ahat' KA Ahat, without the cancellation
-    Shat = S0 + E.T @ E + Ahat.T @ (Ahat / VA[:, None])
-    Shat = (Shat + Shat.T) / 2
-    lml = (-n * T / 2 * np.log(np.pi) - n / 2 * (np.sum(np.log(VA)) + bvt.util.ldet(KA))
-           + nu0 / 2 * bvt.util.ldet(S0) - (nu0 + T) / 2 * bvt.util.ldet(Shat)
-           + bvt.util.mgammaln(n, (nu0 + T) / 2) - bvt.util.mgammaln(n, nu0 / 2))
-    return lml, Ahat, KA, Shat
 
 
 def stationary(B, S):
@@ -90,11 +74,11 @@ def VA(c1):
     return np.concatenate([[c3], np.kron(1 / np.arange(1, p + 1)**2, c1 / s2)])
 
 
-lc = minimize_scalar(lambda lc: -ncp_lml(Y, Z, VA(np.exp(lc)), nu0, S0)[0],
+lc = minimize_scalar(lambda lc: -bvt.ml.ncp(Y, Z, VA(np.exp(lc)), nu0, S0)[0],
                      bounds=(np.log(1e-3), np.log(10)), method='bounded',
                      options={'xatol': 1e-4}).x
 c1 = np.exp(lc)                                   # the shrinkage chosen by the marginal likelihood
-_, Ahat, KA, Shat = ncp_lml(Y, Z, VA(c1), nu0, S0)
+_, Ahat, KA, Shat = bvt.ml.ncp(Y, Z, VA(c1), nu0, S0)
 nuhat = nu0 + T
 R = 10000
 LK = np.linalg.cholesky(KA)                       # KA = LK @ LK.T
@@ -136,8 +120,8 @@ print(f'\nVAR({p}) of {n} variables on {data.shape[0]} simulated quarters, T = {
 print('last four quarters of the sample:')
 print(np.array2string(ylast, precision=4, floatmode='fixed'))
 print(f'c1 chosen by the marginal likelihood: {c1:.4f} (sqrt {np.sqrt(c1):.3f}); '
-      f'log ML {ncp_lml(Y, Z, VA(c1), nu0, S0)[0]:.2f}, '
-      f'at c1 = 0.04 {ncp_lml(Y, Z, VA(.04), nu0, S0)[0]:.2f}')
+      f'log ML {bvt.ml.ncp(Y, Z, VA(c1), nu0, S0)[0]:.2f}, '
+      f'at c1 = 0.04 {bvt.ml.ncp(Y, Z, VA(.04), nu0, S0)[0]:.2f}')
 Ols = np.linalg.lstsq(Z, Y, rcond=None)[0]
 print(f'first own lags: true {sig(np.diag(Atrue[1:n + 1]))}, least squares '
       f'{sig(np.diag(Ols[1:n + 1]))}, posterior mean {sig(np.diag(Ahat[1:n + 1]))}')

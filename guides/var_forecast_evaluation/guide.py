@@ -1,6 +1,6 @@
 """guide - the code of guides/var_forecast_evaluation/README.md: the BVAR of guides/var_forecast
-and an AR(4), re-estimated at each quarter and scored out of sample. Section 2 and the functions
-ncp_forecast and ncp_lml at the top are the code to adapt. Saves fig_scores.png next to this file.
+and an AR(4), re-estimated at each quarter and scored out of sample. Section 2 and the function
+ncp_forecast at the top are the code to adapt. Saves fig_scores.png next to this file.
 """
 
 import os
@@ -37,9 +37,9 @@ def ncp_forecast(Yt, yout, p, H, R, rng):
     def VA(c1):
         return np.concatenate([[10**2], np.kron(1 / np.arange(1, p + 1)**2, c1 / s2)])
 
-    lc = minimize_scalar(lambda lc: -ncp_lml(Y, Z, VA(np.exp(lc)), n + 2, np.diag(s2))[0],
+    lc = minimize_scalar(lambda lc: -bvt.ml.ncp(Y, Z, VA(np.exp(lc)), n + 2, np.diag(s2))[0],
                          bounds=(np.log(1e-3), np.log(10)), method='bounded').x
-    _, Ahat, KA, Shat = ncp_lml(Y, Z, VA(np.exp(lc)), n + 2, np.diag(s2))
+    _, Ahat, KA, Shat = bvt.ml.ncp(Y, Z, VA(np.exp(lc)), n + 2, np.diag(s2))
     LK = np.linalg.cholesky(KA)
     r = bvt.Stream(rng)                           # the draws of rng, under MATLAB's names
     Ad = np.zeros((R, k * n))
@@ -68,9 +68,9 @@ def ncp_onestep(Yt, y1, p):
     def VA(c1):
         return np.concatenate([[10**2], np.kron(1 / np.arange(1, p + 1)**2, c1 / s2)])
 
-    lc = minimize_scalar(lambda lc: -ncp_lml(Y, Z, VA(np.exp(lc)), n + 2, np.diag(s2))[0],
+    lc = minimize_scalar(lambda lc: -bvt.ml.ncp(Y, Z, VA(np.exp(lc)), n + 2, np.diag(s2))[0],
                          bounds=(np.log(1e-3), np.log(10)), method='bounded').x
-    _, Ahat, KA, Shat = ncp_lml(Y, Z, VA(np.exp(lc)), n + 2, np.diag(s2))
+    _, Ahat, KA, Shat = bvt.ml.ncp(Y, Z, VA(np.exp(lc)), n + 2, np.diag(s2))
     x = np.concatenate([[1], np.flipud(Yt[-p:]).ravel()])
     df = T + 3                                    # nuhat - n + 1, with nuhat = n + 2 + T
     scl = np.sqrt(np.diag(Shat) * (1 + x @ np.linalg.solve(KA, x)) / df)
@@ -91,22 +91,6 @@ def gauss_forecast(A, Sig, Yt, yout):
     lp = -np.log(sd) - z**2 / 2 - np.log(2 * np.pi) / 2
     pit = stats.norm.cdf(z)
     return m, lp, pit
-
-
-def ncp_lml(Y, Z, VA, nu0, S0):
-    """the log marginal likelihood under vec(A) | Sig ~ N(0, Sig kron diag(VA)) and
-    Sig ~ IW(nu0, S0), with the posterior quantities Ahat, KA and Shat"""
-    T, n = Y.shape
-    KA = np.diag(1 / VA) + Z.T @ Z
-    Ahat = np.linalg.solve(KA, Z.T @ Y)
-    E = Y - Z @ Ahat                              # the residuals at the posterior mean
-    # S0 + Y'Y - Ahat' KA Ahat, without the cancellation
-    Shat = S0 + E.T @ E + Ahat.T @ (Ahat / VA[:, None])
-    Shat = (Shat + Shat.T) / 2
-    lml = (-n * T / 2 * np.log(np.pi) - n / 2 * (np.sum(np.log(VA)) + bvt.util.ldet(KA))
-           + nu0 / 2 * bvt.util.ldet(S0) - (nu0 + T) / 2 * bvt.util.ldet(Shat)
-           + bvt.util.mgammaln(n, (nu0 + T) / 2) - bvt.util.mgammaln(n, nu0 / 2))
-    return lml, Ahat, KA, Shat
 
 
 def fmt(v):

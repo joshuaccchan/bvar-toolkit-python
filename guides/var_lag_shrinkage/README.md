@@ -1,8 +1,7 @@
 # How to Choose the Lag Length and the Shrinkage for Forecasting
 
-*Code: [`guide.py`](guide.py), with [`bvt.util.build_lags`](../../src/bvar_toolkit/util/_build_lags.py),
-[`bvt.util.ldet`](../../src/bvar_toolkit/util/_ldet.py) and
-[`bvt.util.mgammaln`](../../src/bvar_toolkit/util/_mgammaln.py). Method:
+*Code: [`guide.py`](guide.py), with [`bvt.ml.ncp`](../../src/bvar_toolkit/ml/_ncp.py) and
+[`bvt.util.build_lags`](../../src/bvar_toolkit/util/_build_lags.py). Method:
 [Chan (2027)](https://github.com/joshuaccchan/bvar-toolkit/blob/main/CITING.md#chan-2027).
 MATLAB version: [the same guide in bvar-toolkit](https://github.com/joshuaccchan/bvar-toolkit/tree/main/guides/var_lag_shrinkage).*
 
@@ -59,7 +58,7 @@ where both sides condition on the initial values.
 
 At each origin and in each window, the function `choose_and_forecast` at the end of `guide.py`
 maximizes the log marginal likelihood over $`c_1`$ for every lag length and computes the
-forecasts. It uses the function `ncp_lml` of
+forecasts. It uses the function [`bvt.ml.ncp`](../../src/bvar_toolkit/ml/_ncp.py) of
 [How to Choose the Shrinkage of a VAR by the Marginal Likelihood](../natural_conjugate_ml/):
 
 ```python
@@ -74,14 +73,14 @@ def choose_and_forecast(W, y1, pmax, c1fix):
     for p in range(1, pmax + 1):
         Y, Z = bvt.util.build_lags(W[pmax - p:], p)            # the same Y for every p
         VA = lambda c: np.concatenate([[10**2], np.kron(1 / np.arange(1, p + 1)**2, c / s2)])
-        res = minimize_scalar(lambda lc: -ncp_lml(Y, Z, VA(np.exp(lc)), n + 2, np.diag(s2))[0],
+        res = minimize_scalar(lambda lc: -bvt.ml.ncp(Y, Z, VA(np.exp(lc)), n + 2, np.diag(s2))[0],
                               bounds=(np.log(1e-3), np.log(10)), method='bounded')
         lml[p - 1] = -res.fun
         c1[p - 1] = np.exp(res.x)
         x = np.concatenate([[1.0], W[::-1][:p].ravel()])       # x_{t+1}
         cs = [c1[p - 1], *c1fix]
         for s in range(ns):
-            _, Ahat, KA, Shat = ncp_lml(Y, Z, VA(cs[s]), n + 2, np.diag(s2))
+            _, Ahat, KA, Shat = bvt.ml.ncp(Y, Z, VA(cs[s]), n + 2, np.diag(s2))
             df = Y.shape[0] + 3                                # nuhat - n + 1
             m = x @ Ahat
             Psi = (1 + x @ np.linalg.solve(KA, x)) * Shat / df   # the Student-t forecast
@@ -160,7 +159,7 @@ the sample shrinks.
 At the first origin, with all the data and four lags, we sum the one-quarter-ahead joint log
 predictive densities of the 112 observations. Each comes from the posterior given the observations
 before it, and the first from the prior. The sum equals the closed-form log marginal likelihood,
-−512.373016, to within 1.3e-12.
+−512.373016, to within 1.0e-12.
 
 </details>
 

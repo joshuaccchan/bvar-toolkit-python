@@ -1,7 +1,6 @@
 # How to Choose the Shrinkage of a VAR by the Marginal Likelihood
 
-*Code: [`guide.py`](guide.py), with [`bvt.util.ldet`](../../src/bvar_toolkit/util/_ldet.py),
-[`bvt.util.mgammaln`](../../src/bvar_toolkit/util/_mgammaln.py) and
+*Code: [`guide.py`](guide.py), with [`bvt.ml.ncp`](../../src/bvar_toolkit/ml/_ncp.py) and
 [`bvt.ml.kron_bvar`](../../src/bvar_toolkit/ml/_kron_bvar.py). Method:
 [Chan (2027)](https://github.com/joshuaccchan/bvar-toolkit/blob/main/CITING.md#chan-2027)
 and
@@ -87,26 +86,26 @@ $`\mathbf{K}_{\mathbf{A}} = \mathbf{V}_{\mathbf{A}}^{-1} + \mathbf{Z}'\mathbf{Z}
 $`\hat{\mathbf{A}} = \mathbf{K}_{\mathbf{A}}^{-1}\mathbf{Z}'\mathbf{Y}`$,
 $`\hat{\mathbf{S}} = \mathbf{S}_0 + \mathbf{Y}'\mathbf{Y} - \hat{\mathbf{A}}'\mathbf{K}_{\mathbf{A}}\hat{\mathbf{A}}`$
 and $`\hat{\nu} = \nu_0 + T`$ are the parameters of the normal-inverse-Wishart posterior that the
-third guide uses in its check. The function `ncp_lml` evaluates the formula in logs, which avoids
-underflow and overflow, with [`bvt.util.ldet`](../../src/bvar_toolkit/util/_ldet.py) for the log
-determinants, from Cholesky factors, and
-[`bvt.util.mgammaln`](../../src/bvar_toolkit/util/_mgammaln.py) for $`\log\Gamma_n`$:
+third guide uses in its check. The function [`bvt.ml.ncp`](../../src/bvar_toolkit/ml/_ncp.py) evaluates
+the formula in logs, which avoids underflow and overflow. It uses
+[`bvt.util.ldet`](../../src/bvar_toolkit/util/_ldet.py) for the log determinants, from Cholesky
+factors, and [`bvt.util.mgammaln`](../../src/bvar_toolkit/util/_mgammaln.py) for
+$`\log\Gamma_n`$. It applies to any multivariate regression
+$`\mathbf{Y} = \mathbf{X}\mathbf{B} + \mathbf{E}`$, here with $`\mathbf{X} = \mathbf{Z}`$ and
+$`\mathbf{B} = \mathbf{A}`$. It also takes an optional prior mean `B0`, which is zero by
+default. These lines of the function compute the formula, with `Bhat` for $`\hat{\mathbf{A}}`$
+and `K` for $`\mathbf{K}_{\mathbf{A}}`$:
 
 ```python
-def ncp_lml(Y, Z, VA, nu0, S0):
-    """the log marginal likelihood under vec(A) | Sig ~ N(0, Sig kron diag(VA)) and
-    Sig ~ IW(nu0, S0), with the posterior quantities Ahat, KA and Shat"""
-    T, n = Y.shape
-    KA = np.diag(1 / VA) + Z.T @ Z
-    Ahat = np.linalg.solve(KA, Z.T @ Y)
-    E = Y - Z @ Ahat                           # the residuals at the posterior mean
-    # S0 + Y' Y - Ahat' KA Ahat, without the cancellation
-    Shat = S0 + E.T @ E + Ahat.T @ (Ahat / VA[:, None])
-    Shat = (Shat + Shat.T) / 2
-    lml = (-n * T / 2 * np.log(np.pi) - n / 2 * (np.sum(np.log(VA)) + bvt.util.ldet(KA))
-           + nu0 / 2 * bvt.util.ldet(S0) - (nu0 + T) / 2 * bvt.util.ldet(Shat)
-           + bvt.util.mgammaln(n, (nu0 + T) / 2) - bvt.util.mgammaln(n, nu0 / 2))
-    return lml, Ahat, KA, Shat
+K = np.diag(1 / VA) + X.T @ X
+Bhat = solve(K, B0 / VA[:, None] + X.T @ Y, assume_a='pos')
+E = Y - X @ Bhat
+D = Bhat - B0
+Shat = S0 + E.T @ E + D.T @ (D / VA[:, None])  # S0 + Y'Y + B0'diag(1/VA)B0 - Bhat'K Bhat, stably
+Shat = (Shat + Shat.T) / 2
+lml = (-n * T / 2 * np.log(np.pi) - n / 2 * (np.sum(np.log(VA)) + ldet(K))
+       + nu0 / 2 * ldet(S0) - (nu0 + T) / 2 * ldet(Shat)
+       + mgammaln(n, (nu0 + T) / 2) - mgammaln(n, nu0 / 2))
 ```
 
 The function computes $`\hat{\mathbf{S}}`$ in the equivalent form
@@ -130,7 +129,7 @@ Figure 1:
 
 ```python
 def lml(c1):
-    return ncp_lml(Y, Z, VA(c1), nu0, S0)
+    return bvt.ml.ncp(Y, Z, VA(c1), nu0, S0)
 
 lc = minimize_scalar(lambda lc: -lml(np.exp(lc))[0], bounds=(np.log(1e-3), np.log(10)),
                      method='bounded').x   # maximize over log(c1)
@@ -190,7 +189,7 @@ where the prior and the posterior densities are normal-inverse-Wishart. If $`\ha
 $`\mathbf{K}_{\mathbf{A}}`$ or $`\hat{\mathbf{S}}`$ were wrong, the right side would change with
 the point. [`bvt.ml.kron_bvar`](../../src/bvar_toolkit/ml/_kron_bvar.py) evaluates the right side
 at $`\mathbf{A} = \hat{\mathbf{A}}`$ and $`\boldsymbol{\Sigma} = \hat{\mathbf{S}}/\hat{\nu}`$, and
-over the grid of Figure 1 it agrees with `ncp_lml` to within 4.5e-13. At the true values of
+over the grid of Figure 1 it agrees with `bvt.ml.ncp` to within 4.5e-13. At the true values of
 $`\mathbf{A}`$ and $`\boldsymbol{\Sigma}`$ and the chosen $`c_1`$, the right side is −818.366767,
 equal to the closed form to machine precision.
 
@@ -220,7 +219,7 @@ for q in range(1, pmax + 1):
     def VAq(c1):
         return np.concatenate([[c3], np.kron(1 / np.arange(1, q + 1)**2, c1 / s2)])
 
-    res = minimize_scalar(lambda lc: -ncp_lml(Yq, Zq, VAq(np.exp(lc)), nu0, S0)[0],
+    res = minimize_scalar(lambda lc: -bvt.ml.ncp(Yq, Zq, VAq(np.exp(lc)), nu0, S0)[0],
                           bounds=(np.log(1e-3), np.log(10)), method='bounded')
     c1p[q - 1], lmlp[q - 1] = np.exp(res.x), -res.fun
 ```

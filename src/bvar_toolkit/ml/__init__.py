@@ -1,7 +1,7 @@
 """Marginal likelihoods: Chib's method for the models of Chan (2020), adaptive importance
 sampling for those of Chan (2023), importance sampling for the time-varying,
-constant-coefficient and regime-switching VARs of Chan and Eisenstat (2018), the closed form
-under the asymmetric conjugate prior, and the integrated likelihoods, log densities and
+constant-coefficient and regime-switching VARs of Chan and Eisenstat (2018), the closed forms
+under the asymmetric and the natural conjugate priors, and the integrated likelihoods, log densities and
 density fits these estimators share."""
 
 from ._acp import acp
@@ -45,6 +45,7 @@ from ._mlvarsv_arsv_redu import mlvarsv_arsv_redu
 from ._mlvarsv_arsvo_redu import mlvarsv_arsvo_redu
 from ._mlvarsv_csv import mlvarsv_csv
 from ._mlvarsv_fsv import mlvarsv_fsv
+from ._ncp import ncp
 
 __all__ = ['acp', 'dirifit', 'intlike_csv', 'intlike_csv_ma', 'intlike_csv_t_ma',
            'intlike_cvarsv', 'intlike_rsvar', 'intlike_t_csv', 'intlike_tvp', 'intlike_tvpsv',
@@ -54,4 +55,4 @@ __all__ = ['acp', 'dirifit', 'intlike_csv', 'intlike_csv_ma', 'intlike_csv_t_ma'
            'ltnormpdf', 'mltvpsv_cvar', 'mltvpsv_cvarsv', 'mltvpsv_rs', 'mltvpsv_rs_r1',
            'mltvpsv_rs_r2', 'mltvpsv_tvp', 'mltvpsv_tvp_r1_sv', 'mltvpsv_tvp_r2_sv',
            'mltvpsv_tvp_r3_sv', 'mltvpsv_tvpsv', 'mlvarsv_arsv_redu', 'mlvarsv_arsvo_redu',
-           'mlvarsv_csv', 'mlvarsv_fsv']
+           'mlvarsv_csv', 'mlvarsv_fsv', 'ncp']

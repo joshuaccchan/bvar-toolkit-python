@@ -1,6 +1,6 @@
 # How to Evaluate Forecasts Out of Sample
 
-*Code: [`guide.py`](guide.py), with
+*Code: [`guide.py`](guide.py), with [`bvt.ml.ncp`](../../src/bvar_toolkit/ml/_ncp.py),
 [`bvt.forecast.predictive`](../../src/bvar_toolkit/forecast/_predictive.py) and
 [`bvt.util.logsumexp`](../../src/bvar_toolkit/util/_logsumexp.py). Method:
 [Chan (2027)](https://github.com/joshuaccchan/bvar-toolkit/blob/main/CITING.md#chan-2027).

@@ -1,6 +1,6 @@
 # How to Forecast with a Bayesian VAR
 
-*Code: [`guide.py`](guide.py), with
+*Code: [`guide.py`](guide.py), with [`bvt.ml.ncp`](../../src/bvar_toolkit/ml/_ncp.py),
 [`bvt.util.simulate_var`](../../src/bvar_toolkit/util/_simulate_var.py),
 [`bvt.forecast.predictive`](../../src/bvar_toolkit/forecast/_predictive.py) and
 [`bvt.forecast.mixquantile`](../../src/bvar_toolkit/forecast/_mixquantile.py). Method:
@@ -50,10 +50,10 @@ $`\hat{\nu} = \nu_0 + T`$ are as given there.
 
 A draw of the parameters takes two steps: $`\boldsymbol{\Sigma}`$ from its inverse-Wishart
 posterior, then $`\mathbf{A}`$ given $`\boldsymbol{\Sigma}`$ from its Gaussian posterior. The
-draws are independent, so no Markov chain is needed. The function `ncp_lml` of the natural
-conjugate guide returns $`\hat{\mathbf{A}}`$, $`\mathbf{K}_{\mathbf{A}}`$ and $`\hat{\mathbf{S}}`$
-with the log marginal likelihood. As in that guide, we choose the shrinkage hyperparameter $`c_1`$
-by maximizing it:
+draws are independent, so no Markov chain is needed. The function
+[`bvt.ml.ncp`](../../src/bvar_toolkit/ml/_ncp.py) of the natural conjugate guide returns
+$`\hat{\mathbf{A}}`$, $`\mathbf{K}_{\mathbf{A}}`$ and $`\hat{\mathbf{S}}`$ with the log marginal
+likelihood. As in that guide, we choose the shrinkage hyperparameter $`c_1`$ by maximizing it:
 
 ```python
 Y, Z = bvt.util.build_lags(data, p)               # the first four quarters are initial values
@@ -70,11 +70,11 @@ def VA(c1):
     return np.concatenate([[c3], np.kron(1 / np.arange(1, p + 1)**2, c1 / s2)])
 
 
-lc = minimize_scalar(lambda lc: -ncp_lml(Y, Z, VA(np.exp(lc)), nu0, S0)[0],
+lc = minimize_scalar(lambda lc: -bvt.ml.ncp(Y, Z, VA(np.exp(lc)), nu0, S0)[0],
                      bounds=(np.log(1e-3), np.log(10)), method='bounded',
                      options={'xatol': 1e-4}).x
 c1 = np.exp(lc)                                   # the shrinkage chosen by the marginal likelihood
-_, Ahat, KA, Shat = ncp_lml(Y, Z, VA(c1), nu0, S0)
+_, Ahat, KA, Shat = bvt.ml.ncp(Y, Z, VA(c1), nu0, S0)
 nuhat = nu0 + T
 R = 10000
 LK = np.linalg.cholesky(KA)                       # KA = LK @ LK.T

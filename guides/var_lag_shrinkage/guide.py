@@ -109,11 +109,11 @@ def main():
         if t == 0:                    # the prior predictive of the first observation
             Ahat, KA, Shat = np.zeros((Z.shape[1], n)), np.diag(1 / VA), S0
         else:
-            _, Ahat, KA, Shat = ncp_lml(Y[:t], Z[:t], VA, nu0, S0)
+            _, Ahat, KA, Shat = bvt.ml.ncp(Y[:t], Z[:t], VA, nu0, S0)
         df = nu0 + t - n + 1
         x = Z[t]
         lsum += mvt_logpdf(Y[t], x @ Ahat, (1 + x @ np.linalg.solve(KA, x)) * Shat / df, df)
-    lml = ncp_lml(Y, Z, VA, nu0, S0)[0]
+    lml = bvt.ml.ncp(Y, Z, VA, nu0, S0)[0]
     gapml = lsum - lml
     print(f'\nfirst origin, p = 4: log ML {lml:.6f}, sum of {T} one-step log predictive densities '
           f'{lsum:.6f}, gap {gapml:.1e}')
@@ -176,14 +176,14 @@ def choose_and_forecast(W, y1, pmax, c1fix):
     for p in range(1, pmax + 1):
         Y, Z = bvt.util.build_lags(W[pmax - p:], p)            # the same Y for every p
         VA = lambda c: np.concatenate([[10**2], np.kron(1 / np.arange(1, p + 1)**2, c / s2)])
-        res = minimize_scalar(lambda lc: -ncp_lml(Y, Z, VA(np.exp(lc)), n + 2, np.diag(s2))[0],
+        res = minimize_scalar(lambda lc: -bvt.ml.ncp(Y, Z, VA(np.exp(lc)), n + 2, np.diag(s2))[0],
                               bounds=(np.log(1e-3), np.log(10)), method='bounded')
         lml[p - 1] = -res.fun
         c1[p - 1] = np.exp(res.x)
         x = np.concatenate([[1.0], W[::-1][:p].ravel()])       # x_{t+1}
         cs = [c1[p - 1], *c1fix]
         for s in range(ns):
-            _, Ahat, KA, Shat = ncp_lml(Y, Z, VA(cs[s]), n + 2, np.diag(s2))
+            _, Ahat, KA, Shat = bvt.ml.ncp(Y, Z, VA(cs[s]), n + 2, np.diag(s2))
             df = Y.shape[0] + 3                                # nuhat - n + 1
             m = x @ Ahat
             Psi = (1 + x @ np.linalg.solve(KA, x)) * Shat / df   # the Student-t forecast
@@ -206,29 +206,13 @@ def average_over_c1(W, y1, p, pmax, grid, lpri):
     lp = np.zeros(grid.size)
     for g in range(grid.size):
         VA = np.concatenate([[10**2], np.kron(1 / np.arange(1, p + 1)**2, grid[g] / s2)])
-        lw[g], Ahat, KA, Shat = ncp_lml(Y, Z, VA, n + 2, np.diag(s2))
+        lw[g], Ahat, KA, Shat = bvt.ml.ncp(Y, Z, VA, n + 2, np.diag(s2))
         df = Y.shape[0] + 3
         lp[g] = mvt_logpdf(y1, x @ Ahat, (1 + x @ np.linalg.solve(KA, x)) * Shat / df, df)
     lw = lw + lpri
     lw = lw - bvt.util.logsumexp(lw)                  # the posterior probabilities of the grid
     ls = bvt.util.logsumexp(lw + lp)                  # the log of the averaged predictive density
     return ls
-
-
-def ncp_lml(Y, Z, VA, nu0, S0):
-    """the log marginal likelihood under vec(A) | Sig ~ N(0, Sig kron diag(VA)) and
-    Sig ~ IW(nu0, S0), with the posterior quantities Ahat, KA and Shat"""
-    T, n = Y.shape
-    KA = np.diag(1 / VA) + Z.T @ Z
-    Ahat = np.linalg.solve(KA, Z.T @ Y)
-    E = Y - Z @ Ahat                                  # the residuals at the posterior mean
-    # S0 + Y'Y - Ahat' KA Ahat, without the cancellation
-    Shat = S0 + E.T @ E + Ahat.T @ (Ahat / VA[:, None])
-    Shat = (Shat + Shat.T) / 2
-    lml = (-n * T / 2 * np.log(np.pi) - n / 2 * (np.sum(np.log(VA)) + bvt.util.ldet(KA))
-           + nu0 / 2 * bvt.util.ldet(S0) - (nu0 + T) / 2 * bvt.util.ldet(Shat)
-           + bvt.util.mgammaln(n, (nu0 + T) / 2) - bvt.util.mgammaln(n, nu0 / 2))
-    return lml, Ahat, KA, Shat
 
 
 def mvt_logpdf(y, m, Psi, df):

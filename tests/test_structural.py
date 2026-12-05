@@ -66,3 +66,29 @@ def test_sign_assign_rejects_unseparated_restrictions():
         except ValueError:
             return
     pytest.fail('no draw of the same column in 200 candidates')
+
+
+@pytest.mark.parametrize('case', cases(FX, 'fevd'))
+def test_fevd(case):
+    check(bvt.structural.fevd, case)
+    share = bvt.structural.fevd(case['in1'])
+    close(share.sum(axis=1), np.ones_like(share.sum(axis=1)), 1e-14)
+
+
+def test_fevd_on_impact_and_with_too_few_shocks():
+    """On impact, a lower triangular L leaves no share to the shocks ordered after a variable;
+    responses to fewer than n shocks are refused."""
+    response = cases(FX, 'fevd')[0]['in1']
+    share = bvt.structural.fevd(response)
+    assert share[0, 0, 0] == 1 and np.all(np.triu(share[:, :, 0], 1) == 0)
+    with pytest.raises(ValueError):
+        bvt.structural.fevd(response[:, :2])
+
+
+@pytest.mark.parametrize('case', cases(FX, 'hist_decomp'))
+def test_hist_decomp(case):
+    check(bvt.structural.hist_decomp, case)
+    Yfull, A, L = case['in1'], case['in2'], case['in3']
+    contrib, base, _ = bvt.structural.hist_decomp(Yfull, A, L)
+    p = (A.shape[0] - 1) // A.shape[1]
+    close(base + contrib.sum(axis=2), Yfull[p:], 1e-12)

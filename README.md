@@ -8,7 +8,7 @@ forecasting, built from fourteen published replication packages. This repository
 version: the same functions under the same names, each tested against its MATLAB twin, and the
 toolkit's tutorials and how-to guides with Python code.
 
-It covers all 118 core functions, the six tutorials and the eight how-to guides.
+It covers all 124 core functions, the six tutorials and the 12 how-to guides.
 [PARITY.md](https://github.com/joshuaccchan/bvar-toolkit-python/blob/main/PARITY.md) lists every function and how it was checked.
 
 ## Installation
@@ -103,12 +103,13 @@ The tests run on every push, together with the `your_data.py` script of every tu
 ## How-To Guides
 
 Each [guide](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/) shows how to use the core functions on one small example with generated
-data, in two series of four.
+data, in three series of four.
 
 | Series | Guides |
 |---|---|
 | Getting Started with Bayesian VARs | [stacking the equations](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/var_stacking/), [drawing the coefficients](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/coefficient_draw/), [Gibbs sampling](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/gibbs_sampler/), [choosing the shrinkage by the marginal likelihood](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/natural_conjugate_ml/) |
 | Forecasting with a VAR | [simulating data](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/var_simulation/), [forecasting](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/var_forecast/), [evaluating forecasts out of sample](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/var_forecast_evaluation/), [choosing the lag length and the shrinkage for forecasting](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/var_lag_shrinkage/) |
+| VARs for a Small Open Economy | [estimating the VAR](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/soe_var/), [testing block exogeneity](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/soe_exogeneity_test/), [tracing a foreign shock](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/soe_foreign_shock/), [forecasting under a foreign scenario](https://github.com/joshuaccchan/bvar-toolkit-python/tree/main/guides/soe_conditional_forecast/) |
 
 ## Citation
 
