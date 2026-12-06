@@ -108,14 +108,14 @@ A_d = np.zeros((k, n, R))
 Cus, Cau = np.linalg.cholesky(K_us), np.linalg.cholesky(K_au)
 st = rng.bit_generator.state              # the state of the generator before the draws
 for r in range(R):
-    Sus_d[:, :, r] = stream.iwishrnd(Shat_us, nu0us + T)   # the US block
-    Bus_d[:, :, r] = Bhat_us + solve_triangular(Cus, stream.randn(ius.size, nus), lower=True,
-                                                trans='T') @ np.linalg.cholesky(Sus_d[:, :, r]).T
-    Om_d[:, :, r] = stream.iwishrnd(Shat_au, nu0au + T)   # Australia, independent of the US block
-    Bau_d[:, :, r] = Bhat_au + solve_triangular(Cau, stream.randn(k + nus, nau), lower=True,
-                                                trans='T') @ np.linalg.cholesky(Om_d[:, :, r]).T
-    A_d[:, :, r] = bvt.util.soe_reduced_form(Bus_d[:, :, r], Bau_d[:, :, r], Sus_d[:, :, r],
-                                             Om_d[:, :, r])[0]
+    Sus_r = stream.iwishrnd(Shat_us, nu0us + T)   # the US block
+    Bus_r = Bhat_us + solve_triangular(Cus, stream.randn(ius.size, nus), lower=True, trans='T') \
+        @ np.linalg.cholesky(Sus_r).T
+    Om_r = stream.iwishrnd(Shat_au, nu0au + T)    # Australia, independent of the US block
+    Bau_r = Bhat_au + solve_triangular(Cau, stream.randn(k + nus, nau), lower=True, trans='T') \
+        @ np.linalg.cholesky(Om_r).T
+    A_d[:, :, r] = bvt.util.soe_reduced_form(Bus_r, Bau_r, Sus_r, Om_r)[0]
+    Sus_d[:, :, r], Bus_d[:, :, r], Om_d[:, :, r], Bau_d[:, :, r] = Sus_r, Bus_r, Om_r, Bau_r
 
 # the unrestricted VAR, under the natural conjugate prior with the same VA and B0
 nu0un = n + 2
