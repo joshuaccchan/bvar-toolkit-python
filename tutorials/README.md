@@ -1,9 +1,12 @@
 # Tutorials
 
-Each tutorial answers one empirical question with the settings of a published paper, on data
-in this repository. A tutorial is a page, `README.md`; a script, `build.py`, that computes
-every number and figure on the page; and a script, `your_data.py`, that runs the same analysis
-on any csv file, with its settings at the top. Run them from the root of the repository.
+Each tutorial takes a question that arises in applied work with Bayesian VARs and answers it
+using real macroeconomic data. It explains the methods in the papers it follows and
+illustrates how the modeling choices affect the results.
+
+Each tutorial comes with two main Python scripts. Run `build.py` to reproduce every number and
+figure on the page, or use `your_data.py` to apply the methods to your own data. Run both
+from the root of the repository.
 
 These are the Python versions of the tutorials of
 [bvar-toolkit](https://github.com/joshuaccchan/bvar-toolkit/tree/main/tutorials). Each page
@@ -18,3 +21,8 @@ the MATLAB page within Monte Carlo error, and the others agree at the printed pr
 | [Does Modeling the Volatility Improve My Forecasts?](forecasting/) | recursive forecasts from a homoskedastic VAR and two volatility models, log predictive likelihood, calibration |
 | [Can I Use Many Sign Restrictions in My Large VAR?](sign_restrictions/) | sign and ranking restrictions, the assignment of shocks to columns, impulse responses |
 | [How Do I Handle Missing and Mixed-Frequency Data in My VAR?](mixed_frequency/) | mixed-frequency VAR with common stochastic volatility, missing values drawn in one block |
+
+If you use these methods in your research, please cite the relevant papers. The MATLAB
+toolkit's [`CITING.md`](https://github.com/joshuaccchan/bvar-toolkit/blob/main/CITING.md)
+provides full references, BibTeX entries and links to working papers and replication packages
+where available.
