@@ -6,19 +6,20 @@
 [Chan (2022)](https://github.com/joshuaccchan/bvar-toolkit/blob/main/CITING.md#chan-2022).
 MATLAB version: [the same tutorial in bvar-toolkit](https://github.com/joshuaccchan/bvar-toolkit/tree/main/tutorials/shrinkage).*
 
-In this tutorial we choose the shrinkage hyperparameters of a large Bayesian VAR by maximizing its
-marginal likelihood. The natural conjugate prior makes this easy, because its marginal likelihood
-is available in closed form, but it forces the same shrinkage on the coefficients of a variable's
-own lags and of other variables' lags. The asymmetric conjugate prior of Chan (2022) allows the
-two to differ and keeps the closed form. In the application of the working-paper version of Chan
-(2022), a VAR of 21 US macroeconomic and financial variables from 1959 to 2018, the marginal
-likelihood selects an own-lag hyperparameter of 0.41 and an other-lag hyperparameter of 0.0092, so
-the coefficients on other variables' lags are shrunk much more strongly (Figure 1). Imposing the
-same shrinkage on both lowers the maximized log marginal likelihood by 235. In recursive forecasts
-from 1985 to 2018, the asymmetric prior improves the one-quarter-ahead point forecasts of 20 of
-the 21 variables relative to the best symmetric prior, and it gives better one-quarter-ahead joint
-density forecasts of all 21 variables than both the symmetric prior and a subjective prior with
-fixed hyperparameters.
+In a VAR with 21 variables and four lags, each equation has four coefficients on its own lags and
+80 on the lags of other variables. Should we shrink the second group more strongly than the
+first? If so, by how much?
+
+The natural conjugate prior imposes the same shrinkage hyperparameter on both groups. The
+asymmetric conjugate prior of Chan (2022) allows the two hyperparameters to differ while keeping
+the closed-form marginal likelihood of the natural conjugate prior. This tutorial shows how to
+choose both hyperparameters by maximizing the marginal likelihood.
+
+For 21 US macroeconomic and financial variables, the marginal likelihood is highest at an own-lag
+hyperparameter of 0.41 and an other-lag hyperparameter of 0.0092 (Figure 1). The coefficients on
+other variables' lags are therefore shrunk much more strongly. Allowing the two hyperparameters to
+differ raises the maximized log marginal likelihood by 235. It also improves one-quarter-ahead
+point forecasts for 20 of the 21 variables relative to the best symmetric prior.
 
 ## Try It Now
 
@@ -40,10 +41,6 @@ hyperparameter $`\kappa_3`$, on logarithmic axes. Smaller values mean stronger s
 contours are at -2, -10, -50, -200 and -500.*
 
 ## The Shrinkage Problem
-
-In the 21-variable VAR of this tutorial, with four lags, each equation has four coefficients on
-its own lags and eighty on the lags of other variables. Two hyperparameters allow the four own-lag
-coefficients and the eighty cross-variable coefficients to be shrunk by different amounts.
 
 Consider a VAR with $`n`$ variables and $`p`$ lags. Minnesota-type priors shrink its coefficients
 toward a random walk for nonstationary variables and toward zero otherwise, and more strongly at
